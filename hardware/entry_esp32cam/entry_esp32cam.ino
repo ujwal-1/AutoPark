@@ -19,8 +19,9 @@ const char *WIFI_PASSWORD = "8971878807";
 // =====================================================
 // 2. BACKEND SERVER CONFIGURATION
 // Laptop running FastAPI on port 8000
+// Check your Mac IP with: ipconfig getifaddr en0
 // =====================================================
-const char *SERVER_HOST = "192.168.0.104";
+const char *SERVER_HOST = "192.168.0.116";
 const uint16_t SERVER_PORT = 8000;
 const char *SERVER_PATH = "/api/detection/entry";
 
@@ -206,6 +207,7 @@ bool captureAndSendFrame() {
   if (!client.connect(SERVER_HOST, SERVER_PORT)) {
     Serial.println("[HTTP ERROR] Backend connection failed! Verify laptop IP "
                    "and port 8000.");
+    client.stop();
     esp_camera_fb_return(fb);
     return false;
   }

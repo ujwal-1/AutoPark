@@ -19,8 +19,9 @@ const char *WIFI_PASSWORD = "8971878807";
 // =====================================================
 // 2. BACKEND SERVER CONFIGURATION
 // Laptop running FastAPI on port 8000
+// Check your Mac IP with: ipconfig getifaddr en0
 // =====================================================
-const char *SERVER_HOST = "192.168.0.104";
+const char *SERVER_HOST = "192.168.0.116";
 const uint16_t SERVER_PORT = 8000;
 const char *SERVER_PATH = "/api/detection/exit";
 
@@ -180,13 +181,14 @@ bool captureAndSendExitFrame() {
   }
 
   WiFiClient client;
-  client.setTimeout(15000); // 15 seconds bounded connection timeout
+  client.setTimeout(25000); // 25 seconds bounded connection timeout for Wi-Fi jitter
 
   Serial.printf("[HTTP] Connecting to http://%s:%u%s ...\n", SERVER_HOST,
                 SERVER_PORT, SERVER_PATH);
   if (!client.connect(SERVER_HOST, SERVER_PORT)) {
     Serial.println("[HTTP ERROR] Backend connection failed! Verify laptop IP "
                    "and port 8000.");
+    client.stop();
     esp_camera_fb_return(fb);
     return false;
   }
@@ -228,7 +230,7 @@ bool captureAndSendExitFrame() {
   // Read HTTP Response Status Line
   unsigned long startWait = millis();
   while (!client.available() && client.connected() &&
-         (millis() - startWait < 15000)) {
+         (millis() - startWait < 25000)) {
     delay(20);
   }
 

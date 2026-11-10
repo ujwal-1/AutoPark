@@ -13,7 +13,8 @@ const char *WIFI_SSID = "ANAND N";
 const char *WIFI_PASSWORD = "8971878807";
 
 // 2. BACKEND SERVER CONFIGURATION (Laptop IP)
-const char *SERVER_HOST = "192.168.0.104";
+// Check your Mac IP with: ipconfig getifaddr en0
+const char *SERVER_HOST = "192.168.0.116";
 const uint16_t SERVER_PORT = 8000;
 
 // 3. HARDWARE PINS (NodeMCU)

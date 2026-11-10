@@ -121,3 +121,4 @@ When demonstrating to examiners:
 
 > [!TIP]
 > For toy car demonstrations, paste a **3.5 cm × 1 cm printed white label** with bold black text (`KA 05 KK 0403`) on the toy car bumper, and adjust the ESP32-CAM lens ring so macro text at 15–20 cm is needle-sharp.
+
