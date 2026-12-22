@@ -1,0 +1,96 @@
+================================================================================
+        AUTOPARK SMART PARKING SYSTEM — HOW TO RUN & SETUP GUIDE
+================================================================================
+Project Title : Design and Development of Camera Based Smart Parking System with
+                Real-Time Slot Monitoring and Dashboard Visualization
+Course / Code : BE CSE (IoT, Cyber Security with Blockchain Technology) | BIC786
+Batch         : B-4 | GitHub: https://github.com/ujwal-1/AutoPark.git
+================================================================================
+
+1. PREREQUISITES
+--------------------------------------------------------------------------------
+  - Python 3.10 or 3.11 (check "Add Python to PATH" on Windows)
+  - Node.js 18+ LTS & npm
+  - Arduino IDE 2.x (with ESP32 & ESP8266 board packages + ArduinoJson library)
+  - Same Wi-Fi / Mobile Hotspot for Laptop, 2x ESP32-CAM, and NodeMCU ESP8266
+
+
+2. SOFTWARE SETUP (ONE-TIME)
+--------------------------------------------------------------------------------
+  Step A — Clone / Copy Project:
+    git clone https://github.com/ujwal-1/AutoPark.git
+    cd AutoPark
+
+  Step B — Python Backend & AI Models (YOLO + EasyOCR):
+    python -m venv .venv
+    .venv\Scripts\activate              (Windows)
+    # source .venv/bin/activate         (macOS/Linux)
+    pip install -r backend\requirements.txt ultralytics easyocr
+
+  Step C — Next.js Frontend:
+    cd frontend
+    npm install
+    cd ..
+
+  Step D — Windows Firewall (if hosting on Windows):
+    - Set Wi-Fi network profile to "Private".
+    - Allow inbound TCP ports 8000 (Backend) and 3000 (Frontend).
+
+
+3. HARDWARE SETUP & FIRMWARE FLASHING
+--------------------------------------------------------------------------------
+  Step A — Find Laptop IPv4 Address:
+    - Windows: run `ipconfig` in Command Prompt (e.g. 192.168.0.105)
+    - macOS:   run `ipconfig getifaddr en0`
+
+  Step B — Update Wi-Fi & Server IP in all 3 .ino files:
+    1. hardware/entry_esp32cam/entry_esp32cam.ino
+    2. hardware/exit_esp32cam/exit_esp32cam.ino
+    3. hardware/barrier_esp8266/barrier_esp8266.ino
+    Update:
+      WIFI_SSID     = "<YOUR_HOTSPOT_NAME>"
+      WIFI_PASSWORD = "<YOUR_HOTSPOT_PASSWORD>"
+      SERVER_HOST   = "<LAPTOP_IP_ADDRESS>"
+
+  Step C — Arduino IDE Board Settings:
+    * Entry & Exit ESP32-CAM (OV3660):
+      - Board            : ESP32 Dev Module
+      - PSRAM            : Disabled  (uses internal DRAM with VGA->QQVGA fallback)
+      - Partition Scheme : Huge APP (3MB No OTA / 1MB SPIFFS)
+      - Upload Speed     : 115200
+      - (Short GPIO 0 to GND while uploading; remove jumper & press RESET after)
+
+    * Barrier Controller (NodeMCU ESP8266):
+      - Board            : NodeMCU 1.0 (ESP-12E Module)
+      - Upload Speed     : 115200
+
+  Step D — NodeMCU ESP8266 Servo Wiring:
+    - Entry SG90 Signal (Orange) -> D1 (GPIO 5)
+    - Exit SG90 Signal  (Orange) -> D2 (GPIO 4)
+    - Servo VCC (Red)            -> VIN (5V USB rail)
+    - Servo GND (Brown)          -> GND
+
+
+4. RUNNING THE SYSTEM (POWER-ON ORDER)
+--------------------------------------------------------------------------------
+  1. Start Backend & Frontend on Laptop:
+     - Windows: double-click `start_all.bat`
+       (or run `start_backend_persistent.bat` and `start_frontend.bat`)
+     - macOS/Linux: `./scripts/host.sh start`
+
+  2. Power on NodeMCU ESP8266:
+     - Connects to Wi-Fi and registers IP at POST /api/barrier/register.
+
+  3. Power on Entry ESP32-CAM & Exit ESP32-CAM:
+     - Captures frames and POSTs to /api/detection/entry and /api/detection/exit.
+
+
+5. VERIFICATION & DEMO URLS
+--------------------------------------------------------------------------------
+  - Live Dashboard   : http://localhost:3000
+  - Pre-Booking Page : http://localhost:3000/book
+  - Operator Console : http://localhost:3000/operator
+  - API Docs         : http://localhost:8000/docs
+  - Health Check     : http://localhost:8000/health
+  - Live Camera View : http://localhost:8000/api/anpr/debug-image/entry_raw.jpg
+================================================================================
