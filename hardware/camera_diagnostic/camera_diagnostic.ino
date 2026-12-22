@@ -5,7 +5,7 @@
 // =====================================================
 #include "esp_camera.h"
 
-// AI-Thinker ESP32-CAM pins (same for OV2640/OV3660)
+// AI-Thinker ESP32-CAM pins (OV3660)
 #define PWDN_GPIO_NUM     32
 #define RESET_GPIO_NUM    -1
 #define XCLK_GPIO_NUM      0

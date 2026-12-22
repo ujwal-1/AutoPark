@@ -46,7 +46,7 @@ npm run dev
                      +---------------------------------------+
                      |            Hardware Gates             |
                      |   [Entry ESP32-CAM]  [Exit ESP32-CAM] |
-                     |   - OV2640 Lens      - OV2640 Lens    |
+                     |   - OV3660 Lens      - OV3660 Lens    |
                      |   - SG90 Servo (90°) - SG90 Servo     |
                      +---------------------------------------+
                                          |

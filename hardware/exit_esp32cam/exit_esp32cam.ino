@@ -46,7 +46,7 @@ void openExitBoomBarrier() {
 }
 
 // =====================================================
-// 4. AI-THINKER ESP32-CAM PINOUT
+// 4. AI-THINKER ESP32-CAM PINOUT (OV3660)
 // =====================================================
 #define PWDN_GPIO_NUM 32
 #define RESET_GPIO_NUM -1

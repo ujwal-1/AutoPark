@@ -8,7 +8,7 @@ This comprehensive guide details the hardware assembly, wiring, FTDI programmer 
 
 | Component | Quantity | Purpose / Notes |
 | :--- | :---: | :--- |
-| **ESP32-CAM (AI-Thinker module)** | 2 | 1x Entry Camera, 1x Exit Camera (with OV2640 camera sensors) |
+| **ESP32-CAM (AI-Thinker module)** | 2 | 1x Entry Camera, 1x Exit Camera (with OV3660 camera sensors) |
 | **SG90 / MG90S Micro Servo Motor** | 2 | 1x Entry Boom Barrier, 1x Exit Boom Barrier (PWM on GPIO 12) |
 | **FTDI USB-to-TTL Serial Adapter** | 1 or 2 | FT232RL module (set jumper to **5V** supply power) |
 | **Active 5V Buzzer** | 1 | Optional audio chirp on Entry ESP32-CAM (GPIO 13) |
