@@ -9,12 +9,12 @@
 // =====================================================
 
 // 1. WI-FI CREDENTIALS
-const char *WIFI_SSID = "ANAND N";
-const char *WIFI_PASSWORD = "8971878807";
+const char *WIFI_SSID = "kailash";
+const char *WIFI_PASSWORD = "12345687";
 
 // 2. BACKEND SERVER CONFIGURATION (Laptop IP)
 // Check your Mac IP with: ipconfig getifaddr en0
-const char *SERVER_HOST = "192.168.0.116";
+const char *SERVER_HOST = "10.53.225.40";
 const uint16_t SERVER_PORT = 8000;
 
 // 3. HARDWARE PINS (NodeMCU)
@@ -22,6 +22,11 @@ const uint16_t SERVER_PORT = 8000;
 // Exit Servo on Pin D2 (GPIO 4)
 #define ENTRY_SERVO_PIN 5 // D1
 #define EXIT_SERVO_PIN 4  // D2
+
+#define ENTRY_CLOSED_ANGLE 0
+#define ENTRY_OPEN_ANGLE 90
+#define EXIT_CLOSED_ANGLE 0
+#define EXIT_OPEN_ANGLE 90
 
 Servo entryServo;
 Servo exitServo;
@@ -62,28 +67,28 @@ void registerWithBackend() {
 
 // Actuation functions (attaches only during movement, then detaches to eliminate buzzing/jitter)
 void openEntryBarrier() {
-  Serial.println("[BARRIER] 🚗 LIFTING ENTRY BARRIER (90°)...");
+  Serial.println("[BARRIER] 🚗 LIFTING ENTRY BARRIER...");
   entryServo.attach(ENTRY_SERVO_PIN);
-  entryServo.write(90);
-  delay(500); // Allow servo to reach 90°
+  entryServo.write(ENTRY_OPEN_ANGLE);
+  delay(500); // Allow servo to reach open angle
   entryServo.detach(); // Stop PWM signal — eliminates hum/buzzing and motor jitter
   isEntryOpen = true;
   entryOpenUntil = millis() + 5000; // Hold for 5 seconds
 }
 
 void closeEntryBarrier() {
-  Serial.println("[BARRIER] 🛑 LOWERING ENTRY BARRIER (0°)...");
+  Serial.println("[BARRIER] 🛑 LOWERING ENTRY BARRIER...");
   entryServo.attach(ENTRY_SERVO_PIN);
-  entryServo.write(0);
-  delay(500); // Allow servo to reach 0°
+  entryServo.write(ENTRY_CLOSED_ANGLE);
+  delay(500); // Allow servo to reach closed angle
   entryServo.detach(); // Stop PWM signal — prevents gear stress & buzzing
   isEntryOpen = false;
 }
 
 void openExitBarrier() {
-  Serial.println("[BARRIER] 🚗 LIFTING EXIT BARRIER (90°)...");
+  Serial.println("[BARRIER] 🚗 LIFTING EXIT BARRIER...");
   exitServo.attach(EXIT_SERVO_PIN);
-  exitServo.write(90);
+  exitServo.write(EXIT_OPEN_ANGLE);
   delay(500);
   exitServo.detach();
   isExitOpen = true;
@@ -91,9 +96,9 @@ void openExitBarrier() {
 }
 
 void closeExitBarrier() {
-  Serial.println("[BARRIER] 🛑 LOWERING EXIT BARRIER (0°)...");
+  Serial.println("[BARRIER] 🛑 LOWERING EXIT BARRIER...");
   exitServo.attach(EXIT_SERVO_PIN);
-  exitServo.write(0);
+  exitServo.write(EXIT_CLOSED_ANGLE);
   delay(500);
   exitServo.detach();
   isExitOpen = false;
@@ -126,18 +131,18 @@ void setup() {
   Serial.println("   AUTOPARK DUAL BOOM BARRIER CONTROLLER (ESP8266)");
   Serial.println("==================================================");
 
-  // Attach and calibrate servos to closed position (0°), then detach to prevent buzzing
+  // Attach and calibrate servos to closed position, then detach to prevent buzzing
   entryServo.attach(ENTRY_SERVO_PIN);
-  entryServo.write(0);
+  entryServo.write(ENTRY_CLOSED_ANGLE);
   delay(500);
   entryServo.detach();
-  Serial.println("[SERVO] Entry Servo initialized on D1 (0° Closed, quiet)");
+  Serial.println("[SERVO] Entry Servo initialized on D1 (Closed, quiet)");
 
   exitServo.attach(EXIT_SERVO_PIN);
-  exitServo.write(0);
+  exitServo.write(EXIT_CLOSED_ANGLE);
   delay(500);
   exitServo.detach();
-  Serial.println("[SERVO] Exit Servo initialized on D2 (0° Closed, quiet)");
+  Serial.println("[SERVO] Exit Servo initialized on D2 (Closed, quiet)");
 
   // Connect to Wi-Fi
   WiFi.mode(WIFI_STA);

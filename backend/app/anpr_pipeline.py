@@ -476,8 +476,13 @@ def evaluate_plate_match(candidate_text: str, target_plate: str) -> float:
         if c1 in c2 or c2 in c1:
             return 0.88
 
-    # 4. Levenshtein edit distance
-    dist = levenshtein_distance(c1, c2)
+    # 4. Levenshtein edit distance (also normalize Q->0 and A->4 for noisy small-plate OCR)
+    ocr_map = str.maketrans({"Q": "0", "A": "4"})
+    n1 = c1.translate(ocr_map)
+    n2 = c2.translate(ocr_map)
+    dist = min(levenshtein_distance(c1, c2), levenshtein_distance(n1, n2))
+    if dist == 0:
+        return 0.90
     if dist == 1:
         if min(len(c1), len(c2)) >= 6:
             return 0.85
@@ -486,12 +491,20 @@ def evaluate_plate_match(candidate_text: str, target_plate: str) -> float:
     elif dist == 2 and min(len(c1), len(c2)) >= 7:
         return 0.76
 
+    # 5. Continuous similarity ratio for 3-4 character OCR glitches on longer plates
+    max_len = max(len(c1), len(c2))
+    if min(len(c1), len(c2)) >= 5 and max_len > 0:
+        ratio = 1.0 - (dist / max_len)
+        if ratio >= 0.55:
+            return round(ratio * 0.85, 3)
+
     return 0.0
 
 
 def match_entry_pre_registration(
     candidates: List[Dict[str, Any]],
-    db: Session
+    db: Session,
+    plate_confidence: float = 0.0
 ) -> Dict[str, Any]:
     """
     ENTRY CAMERA Authorization Gatekeeper:
@@ -535,10 +548,14 @@ def match_entry_pre_registration(
             "reason": f"No pending pre-check-in found in system for plate [{top_cand['text']}]."
         }
 
-    # Evaluate matches against each valid booking
+    # When only one pending booking exists, relax the OCR threshold so a partial/noisy
+    # first-frame read of the expected car still matches immediately.
+    min_score = 0.45 if len(valid_bookings) == 1 else 0.65
+
+    # Evaluate matches against each valid booking (earliest booking first)
     booking_scores: List[Tuple[PreRegistration, float, str]] = []
 
-    for booking in valid_bookings:
+    for booking in sorted(valid_bookings, key=lambda b: b.created_at or now):
         target_plate = booking.plate_number
         best_score = 0.0
         best_cand_text = ""
@@ -550,13 +567,28 @@ def match_entry_pre_registration(
                 best_score = adjusted_score
                 best_cand_text = cand["text"]
 
-        if best_score >= 0.72:
+        if best_score >= min_score:
             booking_scores.append((booking, best_score, best_cand_text))
 
     # Sort matches by score descending
     booking_scores.sort(key=lambda x: x[1], reverse=True)
 
     if not booking_scores:
+        # If only 1 pending booking exists and a plate was detected with >= 70% confidence,
+        # treat it as that expected registered plate.
+        max_conf = max([plate_confidence] + [c.get("confidence", 0.0) for c in candidates])
+        if len(valid_bookings) == 1 and max_conf >= 0.70:
+            only_booking = valid_bookings[0]
+            return {
+                "status": "authorized",
+                "matched_booking": only_booking,
+                "confirmed_plate": only_booking.plate_number,
+                "confidence": round(max_conf, 3),
+                "ocr_reading": candidates[0]["text"],
+                "match_type": "confidence_fallback",
+                "reason": f"Single pending booking {only_booking.plate_number} authorized via >=70% plate confidence ({max_conf:.2f})."
+            }
+
         top_cand = candidates[0]
         return {
             "status": "unauthorized",
@@ -597,7 +629,8 @@ def match_entry_pre_registration(
 
 def match_exit_active_session(
     candidates: List[Dict[str, Any]],
-    db: Session
+    db: Session,
+    plate_confidence: float = 0.0
 ) -> Dict[str, Any]:
     """
     EXIT CAMERA Matching:
@@ -627,6 +660,8 @@ def match_exit_active_session(
             "reason": "No active parking sessions in system."
         }
 
+    min_score = 0.45 if len(active_sessions) == 1 else 0.65
+
     session_scores: List[Tuple[ParkingSession, float, str]] = []
 
     for session in active_sessions:
@@ -643,12 +678,25 @@ def match_exit_active_session(
                 best_score = adjusted_score
                 best_cand_text = cand["text"]
 
-        if best_score >= 0.72:
+        if best_score >= min_score:
             session_scores.append((session, best_score, best_cand_text))
 
     session_scores.sort(key=lambda x: x[1], reverse=True)
 
     if not session_scores:
+        max_conf = max([plate_confidence] + [c.get("confidence", 0.0) for c in candidates])
+        if len(active_sessions) == 1 and max_conf >= 0.70:
+            only_session = active_sessions[0]
+            return {
+                "status": "matched",
+                "matched_session": only_session,
+                "confirmed_plate": only_session.plate_number,
+                "confidence": round(max_conf, 3),
+                "ocr_reading": candidates[0]["text"],
+                "match_type": "confidence_fallback",
+                "reason": f"Single active session {only_session.plate_number} matched via >=70% plate confidence ({max_conf:.2f})."
+            }
+
         top_cand = candidates[0]
         return {
             "status": "no_active_session",

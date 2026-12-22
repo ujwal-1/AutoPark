@@ -546,6 +546,8 @@ async def detect_entry(
     logger.info(f"[CAMERA: ENTRY] Direct request handled: status='{res['status']}', slot='{res.get('slot')}', plate='{res.get('plate_number')}'")
 
     if res["status"] in ["allocated", "already_allocated"]:
+        if res.get("open_barrier"):
+            await trigger_physical_barrier("entry")
         await ws_manager.broadcast({
             "type": "slot.allocated",
             "data": {
@@ -683,6 +685,7 @@ async def detect_exit(
     logger.info(f"[CAMERA: EXIT] Direct request handled: status='{res['status']}', slot='{res.get('slot')}', plate='{res.get('plate_number')}'")
 
     if res["status"] == "released":
+        await trigger_physical_barrier("exit")
         await ws_manager.broadcast({
             "type": "slot.released",
             "data": {
@@ -1379,6 +1382,8 @@ async def simulate_entry(
     )
     
     if res["status"] in ["allocated", "already_allocated"]:
+        if res.get("open_barrier"):
+            await trigger_physical_barrier("entry")
         await ws_manager.broadcast({
             "type": "slot.allocated",
             "data": {
@@ -1447,6 +1452,7 @@ async def simulate_exit(db: Session = Depends(get_db)):
     res = release_exit_slot(db=db, vehicle_type=v_type, plate_number=p_num, confidence=0.93)
     
     if res["status"] == "released":
+        await trigger_physical_barrier("exit")
         await ws_manager.broadcast({
             "type": "slot.released",
             "data": {

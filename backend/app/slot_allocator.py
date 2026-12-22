@@ -321,7 +321,7 @@ def allocate_entry_slot(
                 }
 
         # Rule 5: Controlled Pre-Registration Matching
-        match_result = match_entry_pre_registration(eval_candidates, db)
+        match_result = match_entry_pre_registration(eval_candidates, db, plate_confidence=confidence)
 
         if match_result["status"] == "ambiguous":
             logger.warning(f"Ambiguous Pre-Booking Match: {match_result['reason']}")
@@ -547,7 +547,7 @@ def release_exit_slot(
         now = utcnow()
 
         # Controlled Matching against active sessions
-        match_result = match_exit_active_session(eval_candidates, db)
+        match_result = match_exit_active_session(eval_candidates, db, plate_confidence=confidence)
 
         if match_result["status"] == "no_candidates":
             logger.info("Exit detection ignored: No readable license plate candidates.")

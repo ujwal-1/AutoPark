@@ -277,14 +277,18 @@ class YOLOv11Detector:
                     direct_canonical = canonicalize_plate(direct_cand_text)
                     already_in = any(c.get("canonical") == direct_canonical for c in candidates)
                     if not already_in:
-                        candidates.insert(0, {
+                        direct_entry = {
                             "text": direct_cand_text,
                             "canonical": direct_canonical,
                             "confidence": round(max(0.70, direct_cand_conf), 3),
                             "raw_confidence": round(direct_cand_conf, 3),
                             "votes": 1,
                             "variants": ["direct_frame"]
-                        })
+                        }
+                        if len(direct_canonical) >= 6 or not candidates:
+                            candidates.insert(0, direct_entry)
+                        else:
+                            candidates.append(direct_entry)
 
                 if candidates:
                     top_cand = candidates[0]
