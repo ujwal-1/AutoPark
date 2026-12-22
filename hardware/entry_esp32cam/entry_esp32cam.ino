@@ -13,20 +13,20 @@
 // Fill these in for your own network before flashing. Never commit real
 // credentials.
 // =====================================================
-const char *WIFI_SSID = "ANAND N";
-const char *WIFI_PASSWORD = "8971878807";
+const char *WIFI_SSID = "kailash";
+const char *WIFI_PASSWORD = "12345687";
 
 // =====================================================
 // 2. BACKEND SERVER CONFIGURATION
 // Laptop running FastAPI on port 8000
 // Check your Mac IP with: ipconfig getifaddr en0
 // =====================================================
-const char *SERVER_HOST = "192.168.0.116";
+const char *SERVER_HOST = "10.53.225.40";
 const uint16_t SERVER_PORT = 8000;
 const char *SERVER_PATH = "/api/detection/entry";
 
 // Frame capture interval (milliseconds)
-const unsigned long CAPTURE_INTERVAL_MS = 5000;
+const unsigned long CAPTURE_INTERVAL_MS = 1000;
 
 // =====================================================
 // 3. HARDWARE OUTPUT PINS
@@ -161,13 +161,14 @@ void setupCamera() {
   if (sensor != NULL) {
     if (sensor->id.PID == OV3660_PID) {
       Serial.println("[CAMERA] OV3660 sensor detected.");
-      sensor->set_vflip(sensor, 1);
+      sensor->set_vflip(sensor, 0);
+      sensor->set_hmirror(sensor, 1);
       sensor->set_brightness(sensor, 1);
       sensor->set_saturation(sensor, -1);
     } else {
       Serial.println("[CAMERA] OV2640 sensor detected.");
-      sensor->set_vflip(sensor, 1);
-      sensor->set_hmirror(sensor, 0);
+      sensor->set_vflip(sensor, 0);
+      sensor->set_hmirror(sensor, 1);
     }
   }
 

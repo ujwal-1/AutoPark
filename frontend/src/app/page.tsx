@@ -77,38 +77,60 @@ export default function HomePage() {
 
     fetchSummary();
 
-    const wsUrl = getWsUrl();
-    const ws = new WebSocket(wsUrl);
+    let ws: WebSocket | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let unmounted = false;
 
-    ws.onopen = () => setWsConnected(true);
+    const connectWs = () => {
+      if (unmounted) return;
+      const wsUrl = getWsUrl();
+      ws = new WebSocket(wsUrl);
 
-    ws.onmessage = (event) => {
-      try {
-        if (event.data === 'pong') return;
-        const msg = JSON.parse(event.data);
-        if (
-          msg.type === 'slot.allocated' ||
-          msg.type === 'slot.released' ||
-          msg.type === 'parking.reset' ||
-          msg.type === 'barrier.exit'
-        ) {
-          fetchSummary();
+      ws.onopen = () => setWsConnected(true);
+
+      ws.onmessage = (event) => {
+        try {
+          if (event.data === 'pong') return;
+          const msg = JSON.parse(event.data);
+          if (
+            msg.type === 'slot.allocated' ||
+            msg.type === 'slot.released' ||
+            msg.type === 'parking.reset' ||
+            msg.type === 'barrier.exit' ||
+            msg.type === 'barrier.entry' ||
+            msg.type === 'booking.created'
+          ) {
+            fetchSummary();
+          }
+
+          if (msg.type === 'slot.allocated' && msg.data?.slot) {
+            setLatestAllocation({
+              slot: msg.data.slot,
+              plate: msg.data.plate_number || 'Vehicle',
+              vehicle: msg.data.vehicle,
+              time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            });
+          }
+        } catch {}
+      };
+
+      ws.onclose = () => {
+        setWsConnected(false);
+        if (!unmounted) {
+          reconnectTimer = setTimeout(connectWs, 3000);
         }
-
-        if (msg.type === 'slot.allocated' && msg.data?.slot) {
-          setLatestAllocation({
-            slot: msg.data.slot,
-            plate: msg.data.plate_number || 'Vehicle',
-            vehicle: msg.data.vehicle,
-            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          });
-        }
-      } catch {}
+      };
     };
 
-    ws.onclose = () => setWsConnected(false);
+    connectWs();
+    const pollInterval = setInterval(fetchSummary, 2000);
 
-    return () => ws.close();
+    return () => {
+      unmounted = true;
+      clearInterval(pollInterval);
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (ws) ws.close();
+    };
   }, []);
 
   const occupancyPercent = summary.total_slots
